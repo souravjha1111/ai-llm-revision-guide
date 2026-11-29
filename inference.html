@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b1020">
+  <meta name="description" content="A 15-minute end-to-end LLM inference interview revision guide.">
+  <title>LLM Inference — 15-minute revision</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+  <style>
+    :root{--inf-green:#7ce0c3;--inf-amber:#e8c58a;--inf-red:#f29a9a}
+    .inf-hero{padding:54px 0 30px}.inf-hero h1{font-size:clamp(36px,4.6vw,58px);line-height:1.1;letter-spacing:-.06em;margin:14px 0}.inf-hero h1 span{color:#8da8d5}
+    .inf-lede{max-width:760px;color:var(--muted);font-size:15px}.inf-meta{display:flex;flex-wrap:wrap;gap:8px;margin:20px 0}.pill{font:10px var(--mono);padding:6px 9px;border:1px solid var(--line);border-radius:99px;color:var(--muted)}
+    .inf-callout{border:1px solid #3b665d;background:#10251f;border-radius:10px;padding:15px 18px;color:#d5eee6;font-size:13px;margin:18px 0}
+    .flowline{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin:18px 0 28px}.flowstep{position:relative;background:var(--panel);border:1px solid var(--line);border-radius:9px;padding:12px}.flowstep b{display:block;font-size:12px}.flowstep span{font:9px var(--mono);color:var(--dim)}.flowstep em{display:block;font-style:normal;color:var(--mint);font:10px var(--mono);margin-bottom:7px}
+    .inf-section{padding-top:38px;scroll-margin-top:22px}.inf-section-head{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;margin-bottom:15px}.inf-section h2{font-size:23px;letter-spacing:-.04em;margin:4px 0}.inf-section-head p{font-size:12px;color:var(--muted);margin:4px 0 0}
+    .tag{font:9px var(--mono);padding:5px 8px;border-radius:5px;white-space:nowrap}.covered{color:var(--mint);background:#15342f}.partial{color:var(--inf-amber);background:#342b1e}.notyet{color:#f0a4a4;background:#382326}
+    .inf-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.inf-card{border:1px solid var(--line);background:var(--panel);border-radius:10px;padding:15px}.inf-card h3{font-size:15px;margin:5px 0 7px}.inf-card p,.inf-card li{font-size:12px;line-height:1.75;color:var(--muted)}.inf-card p{margin:5px 0}.inf-card ul{margin:7px 0;padding-left:17px}.inf-card strong{color:var(--text)}.micro{font:9px var(--mono);letter-spacing:.1em;color:var(--mint)}
+    .trade{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}.trade div{padding:9px;background:#0d1727;border-radius:7px}.trade b{display:block;font:9px var(--mono);color:var(--mint);margin-bottom:4px}.trade div:last-child b{color:var(--inf-amber)}.trade span{font-size:11px;line-height:1.6;color:var(--muted)}
+    .inf-table{width:100%;border-collapse:collapse;font-size:12px;margin:10px 0}.inf-table th,.inf-table td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}.inf-table th{font:9px var(--mono);letter-spacing:.08em;color:var(--dim)}.inf-table td{color:var(--muted)}.inf-table td:first-child{color:var(--text);font-weight:700;white-space:nowrap}
+    .codeflow{background:#09111f;border:1px solid var(--line);border-radius:9px;padding:14px;overflow:auto;font:11px/1.9 var(--mono);color:#d9e5f5;white-space:pre}
+    .term{display:inline-block;font:9px var(--mono);padding:3px 6px;border:1px solid var(--line);border-radius:4px;color:var(--muted);margin:2px}
+    .interview-answer{border:1px solid #3a526f;background:#111e31;border-radius:10px;padding:17px;margin-top:12px}.interview-answer h3{margin:0 0 8px;font-size:15px}.interview-answer p{font-size:12px;color:#c5d2e4;line-height:1.85;margin:6px 0}
+    .status-legend{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}.checklist{display:grid;grid-template-columns:1fr 1fr;gap:7px}.checkitem{display:flex;gap:9px;align-items:flex-start;padding:9px 10px;background:var(--panel);border:1px solid var(--line);border-radius:7px;font-size:11px;color:var(--muted)}.checkitem input{accent-color:#7ce0c3;margin-top:2px}
+    .backlink{color:var(--mint);text-decoration:none;font:10px var(--mono)}.side-link.active{color:var(--mint)}
+    @media(max-width:900px){.flowline{grid-template-columns:repeat(3,1fr)}}
+    @media(max-width:650px){.inf-hero{padding:38px 0 20px}.flowline{grid-template-columns:repeat(2,1fr)}.inf-grid,.checklist{grid-template-columns:1fr}.inf-section{padding-top:30px}.inf-section-head{align-items:flex-start;flex-direction:column}.inf-table{font-size:10px}.inf-table td:first-child{white-space:normal}.trade{grid-template-columns:1fr}}
+    @media print{.sidebar,.topbar,.backlink{display:none!important}.main{margin:0;padding:0 20px;max-width:none}.inf-card,.flowstep{break-inside:avoid}.inf-section{padding-top:22px}.inf-hero{padding-top:10px}body{background:#fff;color:#111}.inf-card,.flowstep,.interview-answer{background:#fff;color:#111;border-color:#bbb}.inf-card p,.inf-card li,.inf-lede,.inf-section-head p{color:#333}}
+  </style>
+</head>
+<body>
+<div class="app-shell">
+  <aside class="sidebar">
+    <a class="brand" href="index.html"><span class="brand-mark">∿</span><span>FIELDNOTES<span class="brand-sub">AI / LLM ENGINEERING</span></span></a>
+    <div class="side-label">REVISION PAGES</div>
+    <a class="side-link" href="index.html"><span>◫</span> Main guide</a>
+    <a class="side-link active" href="#inference-flow"><span>⇢</span> Inference flow</a>
+    <a class="side-link" href="#memory"><span>▦</span> Engine memory</a>
+    <a class="side-link" href="#kv-optimizations"><span>◈</span> KV optimization</a>
+    <a class="side-link" href="#decode"><span>↻</span> Decode & sampling</a>
+    <a class="side-link" href="#not-covered"><span>!</span> Still to cover</a>
+    <div class="sidebar-bottom"><div class="side-label">15-MINUTE REVISION</div><p>Follow the request.<br>Know the bottleneck.<br>Explain the trade-off.</p><a class="repo-link" href="https://github.com/souravjha1111/ai-llm-revision-guide" target="_blank" rel="noreferrer">View source on GitHub ↗</a></div>
+  </aside>
+  <main class="main">
+    <header class="topbar"><div class="crumb">AI / LLM ENGINEERING <span>/</span> INFERENCE</div><a class="top-link" href="index.html">← Main revision guide</a></header>
+    <section class="inf-hero" id="inference-flow">
+      <div class="eyebrow"><span class="pulse"></span> INTERVIEW REVISION · ~15 MIN</div>
+      <h1>LLM inference<br><span>from request to response.</span></h1>
+      <p class="inf-lede">A production-oriented walkthrough: model artifacts → GPU memory → concurrent requests → prefill → KV cache → decode → sampling → streaming. Short definitions, key subtopics, and the trade-offs interviewers expect.</p>
+      <div class="inf-meta"><span class="pill">END-TO-END FLOW</span><span class="pill">KV CACHE DEEP DIVE</span><span class="pill">PROS & TRADE-OFFS</span><span class="pill">INTERVIEW READY</span></div>
+      <div class="inf-callout"><strong>Core mental model:</strong> Inference is a serving system around a forward-pass model. The engine coordinates compute, memory, batching and request state; the Transformer produces logits; a decoding strategy chooses tokens.</div>
+    </section>
+
+    <section class="inf-section">
+      <div class="inf-section-head"><div><div class="eyebrow">01 / THE LIFECYCLE</div><h2>One request, end to end</h2><p>Use this order when explaining inference on a whiteboard.</p></div><span class="tag covered">FLOW COVERED</span></div>
+      <div class="flowline">
+        <div class="flowstep"><em>01</em><b>Model artifacts</b><span>weights · config · tokenizer</span></div>
+        <div class="flowstep"><em>02</em><b>Load & initialize</b><span>GPU · runtime · kernels</span></div>
+        <div class="flowstep"><em>03</em><b>Requests arrive</b><span>API · prompt · tokenization</span></div>
+        <div class="flowstep"><em>04</em><b>Schedule & batch</b><span>queue · continuous batching</span></div>
+        <div class="flowstep"><em>05</em><b>Prefill</b><span>prompt forward pass · KV</span></div>
+        <div class="flowstep"><em>06</em><b>Decode loop</b><span>one next token per step</span></div>
+        <div class="flowstep"><em>07</em><b>Sample token</b><span>logits · temperature · top-p</span></div>
+        <div class="flowstep"><em>08</em><b>Stream output</b><span>detokenize · SSE / WS</span></div>
+        <div class="flowstep"><em>09</em><b>Cleanup</b><span>release request resources</span></div>
+        <div class="flowstep"><em>↻</em><b>Repeat decode</b><span>until stop / EOS / limit</span></div>
+      </div>
+      <div class="inf-grid">
+        <article class="inf-card"><div class="micro">MODEL ARTIFACTS</div><h3>What gets deployed?</h3><p><strong>Weights/checkpoint:</strong> learned parameters. <strong>Config:</strong> layer count, hidden size, heads, vocabulary and architecture. <strong>Tokenizer:</strong> text ↔ token IDs. Optimizer state is normally not needed for inference.</p><div class="trade"><div><b>TRAINING</b><span>Forward + backward, gradients, optimizer updates.</span></div><div><b>INFERENCE</b><span>Forward execution, no weight updates; usually evaluation/inference mode.</span></div></div></article>
+        <article class="inf-card"><div class="micro">LOAD & INITIALIZE</div><h3>Model loading</h3><p>Construct architecture, load checkpoint tensors, place weights on GPU/CPU, initialize runtime buffers and attention kernels. A model being loaded is not the same as a request being executed.</p><p><strong>Terms:</strong> checkpoint, safetensors, device placement, inference mode, warm-up, kernel selection.</p></article>
+        <article class="inf-card"><div class="micro">REQUEST INTAKE</div><h3>Prompt construction & tokenization</h3><p>Gateway validates/authenticates, applies rate limits, assembles system instructions + conversation history + latest user turn, checks context budget, then tokenizes to IDs.</p><p><strong>Terms:</strong> API gateway, prompt template, token IDs, vocabulary, special tokens, context window, max-new-tokens.</p></article>
+        <article class="inf-card"><div class="micro">SCHEDULING</div><h3>Multiple concurrent users</h3><p>The scheduler queues and admits requests, batches work and tracks each sequence's state. <strong>Continuous/iteration-level batching</strong> can add new requests as others finish, instead of waiting for a whole static batch.</p><p><strong>Terms:</strong> dynamic batching, continuous batching, admission control, queueing, request cancellation.</p><div class="trade"><div><b>PROS</b><span>Higher GPU utilization and throughput.</span></div><div><b>CONS</b><span>Queueing latency, memory pressure, batch-shape complexity.</span></div></div></article>
+      </div>
+    </section>
+
+    <section class="inf-section" id="memory">
+      <div class="inf-section-head"><div><div class="eyebrow">02 / ENGINE MEMORY</div><h2>What occupies GPU memory?</h2><p>Separate capacity from bandwidth: a model can fit and still be slow.</p></div><span class="tag covered">STUDIED</span></div>
+      <div class="inf-grid">
+        <article class="inf-card"><h3>1. Model weights</h3><p>Persistent learned parameters for attention, MLP, embeddings and output head.</p><p><strong>Estimate:</strong> parameter count × bytes per parameter. Example: 7B parameters in FP16 ≈ 14 GB, before overhead.</p></article>
+        <article class="inf-card"><h3>2. KV cache</h3><p>Per-layer Key and Value tensors for prior tokens in active sequences. Reused during decode instead of recomputing historical K/V.</p><p><strong>Grows with:</strong> layers × active sequences × context length × KV heads × head dimension × bytes.</p></article>
+        <article class="inf-card"><h3>3. Activations & temporary tensors</h3><p>Intermediate hidden states, Q/K/V projections, attention outputs, MLP intermediates and logits. Usually transient and reused/released as execution progresses.</p></article>
+        <article class="inf-card"><h3>4. Runtime workspace & buffers</h3><p>Kernel workspaces, CUDA buffers, communication buffers, graph memory pools and allocator overhead.</p></article>
+      </div>
+      <div class="inf-callout"><strong>Memory bottlenecks:</strong> Capacity = not enough VRAM (OOM); bandwidth = data cannot be moved quickly enough. Know HBM/VRAM, memory fragmentation, allocator pools and GPU↔CPU transfer cost.</div>
+    </section>
+
+    <section class="inf-section">
+      <div class="inf-section-head"><div><div class="eyebrow">03 / PREFILL</div><h2>Process the input prompt</h2><p>Prompt tokens are processed together using causal attention; this builds the initial cache.</p></div><span class="tag covered">STUDIED</span></div>
+      <div class="inf-card"><div class="codeflow">Prompt text → token IDs → embeddings
+     ↓
+For each Transformer layer:
+  hidden states → Q, K, V projections
+  causal self-attention → attention output
+  residual / normalization / MLP
+  store K and V for prompt positions
+     ↓
+Final hidden state → LM head → logits
+     ↓
+First next-token selection</div><p><strong>Prefill:</strong> computes representations for prompt tokens; parallel across prompt positions subject to causal masking. Often compute-intensive for long prompts.</p><p><strong>Metric:</strong> TTFT (time to first token) includes queueing, prefill and serving overhead.</p></div>
+    </section>
+
+    <section class="inf-section" id="kv-optimizations">
+      <div class="inf-section-head"><div><div class="eyebrow">04 / KV CACHE</div><h2>Why it exists — and how we optimize it</h2><p>KV cache is the main inference-time state that grows with active context.</p></div><span class="tag covered">DEEP DIVE COMPLETED</span></div>
+      <div class="inf-card"><h3>Definition & memory intuition</h3><p>For each layer and prior token, retain its Key and Value representations. The next token computes a fresh Q/K/V, appends its K/V, and attends over cached history. Q is not normally cached.</p><p><strong>Standard MHA estimate:</strong> M = 2 × layers × batch × tokens × KV heads × head dimension × bytes/value. The factor 2 is K + V.</p><p><strong>Why needed:</strong> avoids recomputing historical K/V on every decode step. <strong>Cost:</strong> memory grows with sequence length and concurrency; decode can become bandwidth-bound.</p></div>
+      <div class="inf-grid" style="margin-top:10px">
+        <article class="inf-card"><div class="micro">01 · ALLOCATION</div><h3>PagedAttention</h3><p>Splits KV into fixed-size blocks; logical sequence blocks map through block tables to non-contiguous physical GPU blocks. Allocate on demand and release blocks when no longer referenced.</p><div class="trade"><div><b>PROS</b><span>Less fragmentation/waste; higher cache utilization; block sharing.</span></div><div><b>CONS</b><span>Block-table and kernel complexity; does not reduce bytes per KV value.</span></div></div><p><strong>Subtopics:</strong> block tables, physical blocks, reference counts, prefix block sharing.</p></article>
+        <article class="inf-card"><div class="micro">02 · FEWER KV HEADS</div><h3>MHA → GQA → MQA</h3><p>MHA: one KV head per query head. GQA: groups of query heads share KV heads. MQA: all query heads share one KV head.</p><div class="trade"><div><b>PROS</b><span>Smaller cache and lower KV bandwidth; can improve concurrency.</span></div><div><b>CONS</b><span>Architecture/training choice; sharing can affect model quality.</span></div></div><p><strong>Subtopics:</strong> query heads vs KV heads, head mapping, cache-size scaling.</p></article>
+        <article class="inf-card"><div class="micro">03 · COMPRESSED REPRESENTATION</div><h3>MLA — Multi-Head Latent Attention</h3><p>Stores a compressed KV latent plus a separate positional (RoPE) component, rather than full per-head K/V. Matrix absorption avoids naively reconstructing full historical K/V.</p><div class="trade"><div><b>PROS</b><span>Large KV storage reduction while retaining multi-head query attention.</span></div><div><b>CONS</b><span>More complex projections/kernels; model must be trained for MLA.</span></div></div><p><strong>Subtopics:</strong> KV low-rank latent, query compression, Decoupled RoPE, matrix absorption. Not a generic post-training inference toggle.</p></article>
+        <article class="inf-card"><div class="micro">04 · LOWER PRECISION</div><h3>KV cache quantization</h3><p>Stores cache values in fewer bits, e.g. FP16 → INT8/INT4, using scales to map values to a compact range.</p><div class="trade"><div><b>PROS</b><span>Less memory and bandwidth; more concurrent/longer sequences.</span></div><div><b>CONS</b><span>Quantization error, scale metadata and kernel overhead.</span></div></div><p><strong>Subtopics:</strong> symmetric/asymmetric, per-tensor, per-channel, per-token, group-wise, dequantization, quantized kernels.</p></article>
+        <article class="inf-card"><div class="micro">05 · MEMORY TIER</div><h3>KV cache offloading</h3><p>Moves KV blocks from GPU HBM to CPU RAM (or slower storage) under memory pressure; fetch/prefetch them when needed again.</p><div class="trade"><div><b>PROS</b><span>Frees GPU capacity while preserving cache; useful for paused/waiting sequences.</span></div><div><b>CONS</b><span>PCIe/network transfer latency and bandwidth bottlenecks.</span></div></div><p><strong>Subtopics:</strong> GPU↔CPU, pinned memory, asynchronous transfer, prefetching, tiered cache.</p></article>
+        <article class="inf-card"><div class="micro">06 · DISCARD</div><h3>KV cache eviction</h3><p>Deletes selected KV entries/blocks to free memory. Discarded state cannot be restored without recomputation; arbitrary eviction changes full-attention context.</p><div class="trade"><div><b>PROS</b><span>Bounds memory; supports long-running/streaming workloads.</span></div><div><b>CONS</b><span>May lose long-range context and degrade answer quality.</span></div></div><p><strong>Subtopics:</strong> sliding window, H2O heavy hitters + recent tokens, attention sinks, StreamingLLM, LRU for reusable cache pools.</p></article>
+        <article class="inf-card"><div class="micro">07 · REUSE COMPUTE</div><h3>Prefix cache reuse</h3><p>Reuses KV blocks for an identical compatible prompt prefix across requests; prefill only the uncached suffix. Engines can hash token blocks and share physical blocks.</p><div class="trade"><div><b>PROS</b><span>Less repeated prefill; improves TTFT and throughput for shared prompts.</span></div><div><b>CONS</b><span>Consumes memory; benefit depends on hit rate and strict cache compatibility.</span></div></div><p><strong>Subtopics:</strong> automatic prefix caching, block hashing, parent-context hash, reference counts, cache eviction, tenant isolation.</p></article>
+        <article class="inf-card"><div class="micro">DON'T MIX THESE UP</div><h3>One-line distinction</h3><p><strong>PagedAttention</strong> = allocation · <strong>GQA/MQA/MLA</strong> = representation/architecture · <strong>quantization</strong> = precision · <strong>offloading</strong> = location · <strong>eviction</strong> = retention · <strong>prefix caching</strong> = reuse.</p></article>
+      </div>
+    </section>
+
+    <section class="inf-section" id="decode">
+      <div class="inf-section-head"><div><div class="eyebrow">05 / DECODE & OUTPUT</div><h2>Generate one token at a time</h2><p>Each accepted token becomes context for the next iteration.</p></div><span class="tag covered">STUDIED</span></div>
+      <div class="inf-card"><div class="codeflow">New token → embedding / hidden state
+    → Q, K, V for this token
+    → append K/V to cache
+    → query attends to cached history
+    → Transformer layers → logits
+    → sampling / token selection
+    → next token (repeat)</div><p><strong>Decode:</strong> typically one new token per sequence per iteration; reuses KV cache. Often memory-bandwidth-sensitive and sequential across generated tokens.</p></div>
+      <div class="inf-grid" style="margin-top:10px">
+        <article class="inf-card"><h3>Sampling & generation controls</h3><p><strong>Logits:</strong> vocabulary scores from LM head. <strong>Greedy:</strong> highest score. <strong>Temperature:</strong> sharpens/flattens distribution. <strong>Top-k:</strong> restricts to k candidates. <strong>Top-p:</strong> smallest candidate set reaching cumulative probability p.</p><p><strong>Other:</strong> EOS, stop sequences, max-new-tokens, repetition penalty, logits processors.</p></article>
+        <article class="inf-card"><h3>Advanced decoding</h3><p><strong>Speculative decoding:</strong> a draft model proposes multiple tokens; target model verifies them, accepting a prefix and correcting on rejection.</p><p><strong>MTP (Multi-Token Prediction):</strong> model is trained with auxiliary future-token prediction capability; can provide drafts. MTP is a model/training capability, speculative decoding is an inference procedure.</p><div class="trade"><div><b>PROS</b><span>Can reduce expensive target-model serial steps.</span></div><div><b>CONS</b><span>Draft overhead; speedup depends on acceptance rate and hardware.</span></div></div></article>
+        <article class="inf-card"><h3>Streaming & transport</h3><p>Generated token IDs are detokenized and emitted progressively. <strong>SSE</strong> is common one-way server→client streaming; <strong>WebSockets</strong> provide bidirectional communication. Request state/KV cache lives in the serving runtime, not inside the network connection.</p></article>
+        <article class="inf-card"><h3>Metrics to know</h3><p><strong>TTFT:</strong> time to first token. <strong>TPOT:</strong> time per output token after the first. <strong>ITL:</strong> inter-token latency. <strong>Throughput:</strong> tokens or requests served per unit time. Always clarify whether throughput is aggregate or per-request.</p></article>
+      </div>
+    </section>
+
+    <section class="inf-section">
+      <div class="inf-section-head"><div><div class="eyebrow">06 / MODEL & GPU TERMS</div><h2>Architecture and runtime buzzwords</h2><p>Know the one-liners; study the marked items separately if asked for implementation depth.</p></div><span class="tag partial">MIXED DEPTH</span></div>
+      <div class="inf-grid">
+        <article class="inf-card"><h3>Transformer block</h3><p><strong>Embedding:</strong> token ID → vector. <strong>Self-attention:</strong> Q/K/V weighted information mixing. <strong>MLP/FFN:</strong> per-token nonlinear transformation. <strong>LM head:</strong> hidden state → vocabulary logits.</p></article>
+        <article class="inf-card"><h3>RoPE & Decoupled RoPE</h3><p><strong>RoPE:</strong> rotates Q/K dimensions by position so attention scores encode relative position. <strong>Decoupled RoPE:</strong> separates positional and content paths in MLA to support latent compression/matrix absorption.</p></article>
+        <article class="inf-card"><h3>MoE — Mixture of Experts</h3><p>A router selects top-k expert MLPs per token; only selected experts activate. <strong>Pros:</strong> high total parameter capacity with sparse active compute. <strong>Cons:</strong> routing, load balancing, memory placement and inter-GPU communication complexity.</p><p><strong>Terms:</strong> router/gate, experts, top-k routing, sparse activation, expert parallelism, load balancing.</p></article>
+        <article class="inf-card"><h3>Inference engines</h3><p><strong>vLLM, SGLang, TensorRT-LLM, Transformers:</strong> runtimes/frameworks that execute models and manage scheduling, batching, kernels and KV cache. Engine ≠ model architecture.</p></article>
+      </div>
+    </section>
+
+    <section class="inf-section" id="not-covered">
+      <div class="inf-section-head"><div><div class="eyebrow">07 / STUDY STATUS</div><h2>What is not covered deeply yet?</h2><p>These are relevant production-inference topics, but we have not done a proper focused lesson on them in this sequence.</p></div><span class="tag notyet">REMAINING</span></div>
+      <div class="status-legend"><span class="tag covered">Covered in our sessions</span><span class="tag partial">Introduced / needs depth</span><span class="tag notyet">Not yet covered in depth</span></div>
+      <div class="inf-grid">
+        <article class="inf-card"><span class="tag notyet">NOT YET COVERED</span><h3>FlashAttention</h3><p>IO-aware tiled attention that reduces HBM traffic and avoids materializing the full attention matrix. Important for prefill and long-context attention.</p></article>
+        <article class="inf-card"><span class="tag notyet">NOT YET COVERED</span><h3>Weight quantization</h3><p>Quantizes model parameters (distinct from KV-cache quantization): INT8/INT4/FP8/FP4, calibration, weight-only vs weight-activation quantization.</p></article>
+        <article class="inf-card"><span class="tag notyet">NOT YET COVERED</span><h3>Kernel fusion & CUDA Graphs</h3><p>Kernel fusion combines operations to reduce launches/intermediate memory traffic. CUDA Graphs capture repeated GPU work to reduce CPU launch overhead.</p></article>
+        <article class="inf-card"><span class="tag notyet">NOT YET COVERED</span><h3>Parallelism across GPUs</h3><p>Tensor, pipeline, data and expert parallelism; collectives, NVLink, inter-node networking and communication bottlenecks.</p></article>
+        <article class="inf-card"><span class="tag partial">INTRODUCED · NEED DEPTH</span><h3>Disaggregated prefill/decode</h3><p>Separate prefill and decode worker pools because their compute/bandwidth profiles differ; requires KV transfer and careful scheduling.</p></article>
+        <article class="inf-card"><span class="tag partial">INTRODUCED · NEED DEPTH</span><h3>Serving operations & observability</h3><p>Queue policies, autoscaling, routing, SLOs, batching trade-offs, metrics, tracing, backpressure, multi-tenant isolation and failure handling.</p></article>
+      </div>
+      <div class="inf-callout"><strong>Interview priority:</strong> First be fluent in the request lifecycle, prefill vs decode, KV-cache formula and the seven KV optimizations. Then study FlashAttention, weight quantization, parallelism and disaggregated serving.</div>
+    </section>
+
+    <section class="inf-section">
+      <div class="inf-section-head"><div><div class="eyebrow">08 / LAST-MINUTE CHECK</div><h2>Interview recall checklist</h2><p>Tick these only when you can explain them out loud without reading.</p></div><span class="tag partial">SELF-CHECK</span></div>
+      <div class="checklist">
+        <label class="checkitem"><input type="checkbox"> Trace model artifacts → loaded runtime → request.</label>
+        <label class="checkitem"><input type="checkbox"> Explain engine memory: weights, KV, activations, workspace.</label>
+        <label class="checkitem"><input type="checkbox"> Explain scheduler, batching and continuous batching.</label>
+        <label class="checkitem"><input type="checkbox"> Explain prefill vs decode and their bottlenecks.</label>
+        <label class="checkitem"><input type="checkbox"> Derive KV-cache memory and explain why it grows.</label>
+        <label class="checkitem"><input type="checkbox"> Compare PagedAttention, GQA/MQA and MLA.</label>
+        <label class="checkitem"><input type="checkbox"> Compare quantization, offloading, eviction and prefix reuse.</label>
+        <label class="checkitem"><input type="checkbox"> Explain logits, temperature, top-k and top-p.</label>
+        <label class="checkitem"><input type="checkbox"> Explain speculative decoding vs MTP.</label>
+        <label class="checkitem"><input type="checkbox"> Define TTFT, TPOT, ITL and throughput.</label>
+      </div>
+      <div class="interview-answer"><div class="micro">60-SECOND ANSWER</div><h3>“Walk me through LLM inference.”</h3><p>A trained model's weights, configuration and tokenizer are loaded into a serving runtime. Requests arrive through an API, are assembled into prompts, tokenized and scheduled—often with continuous batching. During prefill, the model processes prompt tokens and builds per-layer K/V state. During autoregressive decode, each new token computes fresh Q/K/V, appends K/V to the cache, attends to cached history and produces logits. A sampling strategy selects the next token, which is detokenized and streamed until a stop condition.</p><p>The inference engine coordinates GPU execution, batching and memory. KV cache is a major serving-memory cost, so we optimize allocation (PagedAttention), KV-head count/representation (GQA, MQA, MLA), precision (quantization), memory tier (offloading), retention (eviction) and repeated prompt computation (prefix caching). We track TTFT, TPOT/ITL, throughput, memory use and quality to choose the right trade-off.</p></div>
+    </section>
+    <footer><span>LLM INFERENCE · INTERVIEW REVISION</span><a class="backlink" href="index.html">← BACK TO MAIN GUIDE</a><span>15-MIN READ</span></footer>
+  </main>
+</div>
+</body>
+</html>
