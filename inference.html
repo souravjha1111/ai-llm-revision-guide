@@ -41,7 +41,7 @@
     <a class="side-link" href="#memory"><span>▦</span> Engine memory</a>
     <a class="side-link" href="#kv-optimizations"><span>◈</span> KV optimization</a>
     <a class="side-link" href="#decode"><span>↻</span> Decode & sampling</a>
-    <a class="side-link" href="#not-covered"><span>!</span> Still to cover</a>
+    <a class="side-link" href="#gpu-optimization"><span>▧</span> GPU optimization</a><a class="side-link" href="#engine-utilization"><span>◫</span> Engine utilization</a><a class="side-link" href="#kv-cache-playbook"><span>◈</span> KV-cache playbook</a><a class="side-link" href="#fit-together"><span>⇄</span> How it fits together</a>
     <div class="sidebar-bottom"><div class="side-label">15-MINUTE REVISION</div><p>Follow the request.<br>Know the bottleneck.<br>Explain the trade-off.</p><a class="repo-link" href="https://github.com/souravjha1111/ai-llm-revision-guide" target="_blank" rel="noreferrer">View source on GitHub ↗</a></div>
   </aside>
   <main class="main">
@@ -144,23 +144,122 @@ First next-token selection</div><p><strong>Prefill:</strong> computes representa
       </div>
     </section>
 
-    <section class="inf-section" id="not-covered">
-      <div class="inf-section-head"><div><div class="eyebrow">07 / STUDY STATUS</div><h2>What is not covered deeply yet?</h2><p>These are relevant production-inference topics, but we have not done a proper focused lesson on them in this sequence.</p></div><span class="tag notyet">REMAINING</span></div>
-      <div class="status-legend"><span class="tag covered">Covered in our sessions</span><span class="tag partial">Introduced / needs depth</span><span class="tag notyet">Not yet covered in depth</span></div>
+
+    <section class="inf-section" id="gpu-optimization">
+      <div class="inf-section-head"><div><div class="eyebrow">07 / GPU EXECUTION & PERFORMANCE</div><h2>Make the GPU do useful work</h2><p>Understand the bottleneck first; then choose the optimization that targets it.</p></div><span class="tag covered">COVERED</span></div>
       <div class="inf-grid">
-        <article class="inf-card"><span class="tag notyet">NOT YET COVERED</span><h3>FlashAttention</h3><p>IO-aware tiled attention that reduces HBM traffic and avoids materializing the full attention matrix. Important for prefill and long-context attention.</p></article>
-        <article class="inf-card"><span class="tag notyet">NOT YET COVERED</span><h3>Weight quantization</h3><p>Quantizes model parameters (distinct from KV-cache quantization): INT8/INT4/FP8/FP4, calibration, weight-only vs weight-activation quantization.</p></article>
-        <article class="inf-card"><span class="tag notyet">NOT YET COVERED</span><h3>Kernel fusion & CUDA Graphs</h3><p>Kernel fusion combines operations to reduce launches/intermediate memory traffic. CUDA Graphs capture repeated GPU work to reduce CPU launch overhead.</p></article>
-        <article class="inf-card"><span class="tag notyet">NOT YET COVERED</span><h3>Parallelism across GPUs</h3><p>Tensor, pipeline, data and expert parallelism; collectives, NVLink, inter-node networking and communication bottlenecks.</p></article>
-        <article class="inf-card"><span class="tag partial">INTRODUCED · NEED DEPTH</span><h3>Disaggregated prefill/decode</h3><p>Separate prefill and decode worker pools because their compute/bandwidth profiles differ; requires KV transfer and careful scheduling.</p></article>
-        <article class="inf-card"><span class="tag partial">INTRODUCED · NEED DEPTH</span><h3>Serving operations & observability</h3><p>Queue policies, autoscaling, routing, SLOs, batching trade-offs, metrics, tracing, backpressure, multi-tenant isolation and failure handling.</p></article>
+        <article class="inf-card"><div class="micro">ATTENTION IO</div><h3>FlashAttention</h3><p><strong>What it does:</strong> computes exact attention in tiles, using on-chip SRAM and online softmax rather than materializing the full N × N attention matrix in HBM.</p><p><strong>How it helps:</strong> reduces HBM reads/writes and intermediate memory, improving attention efficiency—especially for long prompts and prefill. It does not remove attention's O(N²) compute.</p></article>
+        <article class="inf-card"><div class="micro">HOST LAUNCH OVERHEAD</div><h3>CUDA Graphs</h3><p><strong>What it does:</strong> captures a sequence of GPU operations and replays the graph.</p><p><strong>How it helps:</strong> reduces repeated CPU-side kernel submission/launch overhead. Useful for repetitive decode steps; dynamic shapes and memory addresses make capture more complex.</p></article>
+        <article class="inf-card"><div class="micro">KERNEL LAUNCHES + INTERMEDIATE IO</div><h3>Kernel fusion</h3><p><strong>What it does:</strong> combines compatible operations—e.g. bias + activation or residual + normalization—inside fewer GPU kernels.</p><p><strong>How it helps:</strong> reduces kernel launches and intermediate reads/writes to HBM. Excessive fusion can increase register pressure and hurt occupancy.</p></article>
+        <article class="inf-card"><div class="micro">HARDWARE-AWARE EXECUTION</div><h3>Optimized GPU kernels</h3><p><strong>What it does:</strong> uses tiling, shared memory, registers, vectorization, warp-level operations and Tensor Cores, tuned to hardware and tensor shapes.</p><p><strong>How it helps:</strong> increases reuse, parallel efficiency and useful compute throughput. Trade-off: implementation and tuning are hardware/shape-specific.</p></article>
+        <article class="inf-card"><div class="micro">MEMORY TRANSACTIONS</div><h3>Memory coalescing</h3><p><strong>What it does:</strong> maps adjacent warp threads to nearby, aligned memory addresses.</p><p><strong>How it helps:</strong> combines accesses into fewer memory transactions, improving effective bandwidth when reading weights, KV blocks and tensor data.</p></article>
+        <article class="inf-card"><div class="micro">WORKLOAD BOTTLENECK</div><h3>Compute-bound vs memory-bound</h3><p><strong>What it means:</strong> compute-bound workloads are limited by math throughput; memory-bound workloads are limited by moving data. Arithmetic intensity = FLOPs / bytes transferred.</p><p><strong>How it helps:</strong> guides the fix. Compute bottleneck → better kernels/Tensor Cores/precision. Bandwidth bottleneck → reduce data movement, improve cache/layout/coalescing. Decode is often bandwidth-sensitive; prefill is often more compute-intensive, depending on workload.</p></article>
       </div>
-      <div class="inf-callout"><strong>Interview priority:</strong> First be fluent in the request lifecycle, prefill vs decode, KV-cache formula and the seven KV optimizations. Then study FlashAttention, weight quantization, parallelism and disaggregated serving.</div>
+      <div class="inf-callout"><strong>Do not optimize by intuition alone:</strong> profile first. High GPU utilization does not prove high efficiency; inspect SM activity, HBM bandwidth, occupancy, memory use, kernel time, queue time and tokens/sec.</div>
     </section>
 
+    <section class="inf-section" id="engine-utilization">
+      <div class="inf-section-head"><div><div class="eyebrow">08 / INFERENCE ENGINE & UTILIZATION</div><h2>How inference engines keep the GPU productive</h2><p>An engine is more than a model runner: it manages requests, memory, scheduling and execution.</p></div><span class="tag covered">COVERED</span></div>
+      <div class="inf-card"><h3>Serving loop: from idle GPU to useful throughput</h3><div class="codeflow">Requests arrive → tokenize → queue / admission control
+      ↓
+Scheduler selects sequences and forms a batch
+      ↓
+Prefill work + decode work are scheduled
+      ↓
+Engine allocates / maps KV blocks and launches kernels
+      ↓
+GPU executes attention + MLP + sampling work
+      ↓
+Finished/cancelled sequences release resources
+      ↓
+New sequences join the next iteration (continuous batching)</div><p>The engine tries to keep enough ready work on the GPU without exceeding VRAM or violating latency SLOs. It balances throughput, TTFT, TPOT/ITL, fairness and memory capacity.</p></div>
+      <table class="inf-table">
+        <thead><tr><th>TECHNIQUE / PARAMETER</th><th>WHAT IT DOES</th><th>HOW IT HELPS UTILIZATION</th></tr></thead>
+        <tbody>
+          <tr><td>Continuous batching</td><td>Adds/removes sequences between decode iterations rather than waiting for an entire static batch to finish.</td><td>Keeps batch slots productive as requests finish; raises aggregate throughput.</td></tr>
+          <tr><td>Dynamic batching</td><td>Combines requests that arrive close together into a batch.</td><td>Amortizes overhead and improves parallel work; excessive waiting can hurt latency.</td></tr>
+          <tr><td>Chunked prefill</td><td>Splits long prompt prefill into chunks and schedules chunks alongside decode work.</td><td>Prevents a long prefill from monopolizing the GPU and improves fairness/latency for active decode requests.</td></tr>
+          <tr><td>PagedAttention</td><td>Allocates KV cache in fixed-size blocks mapped through block tables.</td><td>Reduces fragmentation and allocation waste, fitting more active sequences in VRAM. It does not reduce bytes per KV value.</td></tr>
+          <tr><td>Prefix caching</td><td>Reuses KV blocks for identical compatible prompt prefixes.</td><td>Avoids repeated prefill computation, reducing TTFT and freeing compute for other requests.</td></tr>
+          <tr><td>FlashAttention</td><td>Uses tiled attention and online softmax to reduce HBM traffic.</td><td>Improves attention efficiency and reduces temporary memory pressure.</td></tr>
+          <tr><td>Kernel fusion</td><td>Combines compatible operations into fewer kernels.</td><td>Reduces launch count and intermediate memory traffic.</td></tr>
+          <tr><td>CUDA Graphs</td><td>Captures and replays repeated GPU operation sequences.</td><td>Reduces CPU launch overhead, particularly for repeated small decode kernels.</td></tr>
+          <tr><td>Optimized kernels</td><td>Uses tiling, registers/shared memory, Tensor Cores and shape-aware scheduling.</td><td>Improves compute efficiency and data reuse.</td></tr>
+          <tr><td>Weight quantization</td><td>Stores model weights in lower precision (e.g. FP16 → INT8/INT4/FP8), with suitable kernels/scales.</td><td>Reduces VRAM footprint and often weight-bandwidth demand, enabling larger batches or models; quality and speed depend on quantization/kernel support.</td></tr>
+          <tr><td>GPU parallelism</td><td>Tensor parallelism shards layer operations; pipeline parallelism splits layers; data parallelism replicates model workers; expert parallelism distributes MoE experts.</td><td>Uses multiple GPUs to increase capacity/throughput, with communication and synchronization costs.</td></tr>
+          <tr><td>Disaggregated prefill/decode</td><td>Runs prefill and decode on separate worker pools, transferring KV state between them.</td><td>Allows each pool to be provisioned for its distinct compute/bandwidth profile; KV transfer and routing add overhead.</td></tr>
+          <tr><td>Prefix-aware routing</td><td>Routes requests toward workers that already hold matching prefix KV blocks.</td><td>Improves cache hit rate and avoids repeated prefill, balanced against load distribution.</td></tr>
+          <tr><td>Autoscaling</td><td>Adds/removes workers based on queue depth, demand and latency/throughput signals.</td><td>Matches capacity to demand; cold starts, model loading and GPU cost must be considered.</td></tr>
+        </tbody>
+      </table>
+      <div class="inf-grid">
+        <article class="inf-card"><h3>Important engine parameters</h3><p><strong>Max batched tokens:</strong> caps total tokens scheduled in an iteration. <strong>Max sequences:</strong> caps concurrent requests. <strong>Max model length:</strong> limits context. <strong>KV block size:</strong> controls allocation granularity. <strong>GPU memory utilization target:</strong> reserves a fraction of VRAM for engine-managed use. <strong>Max queue delay:</strong> trades batching efficiency against latency.</p></article>
+        <article class="inf-card"><h3>Metrics that tell you whether it works</h3><p><strong>GPU/SM utilization:</strong> compute activity. <strong>HBM bandwidth:</strong> data movement rate. <strong>KV-cache utilization:</strong> allocated/usable cache capacity and fragmentation. <strong>Queue time:</strong> waiting before execution. <strong>TTFT / TPOT / ITL:</strong> latency. <strong>Tokens/sec:</strong> aggregate throughput and per-request generation rate. Also track OOMs, cache hit rate and preemption/recomputation.</p></article>
+      </div>
+    </section>
+
+    <section class="inf-section" id="kv-cache-playbook">
+      <div class="inf-section-head"><div><div class="eyebrow">09 / WHAT IMPROVES KV CACHE?</div><h2>KV-cache optimization playbook</h2><p>These techniques solve different problems—do not describe them all as “compression.”</p></div><span class="tag covered">COVERED</span></div>
+      <table class="inf-table">
+        <thead><tr><th>NAME</th><th>WHAT IT DOES</th><th>HOW IT HELPS</th></tr></thead>
+        <tbody>
+          <tr><td>PagedAttention</td><td>Stores cache in fixed-size physical blocks with logical-to-physical mapping.</td><td>Improves allocation efficiency, reduces fragmentation and enables block sharing; same raw bytes per entry.</td></tr>
+          <tr><td>GQA / MQA</td><td>Uses fewer KV heads shared by groups/all query heads.</td><td>Reduces KV entries per token, cache size and KV bandwidth. Requires a model architecture trained/adapted for it.</td></tr>
+          <tr><td>MLA</td><td>Caches a compressed latent representation plus a separate positional component.</td><td>Substantially reduces stored KV representation; requires MLA-compatible model architecture/training.</td></tr>
+          <tr><td>KV quantization</td><td>Stores K/V at fewer bits, e.g. FP16 → INT8/INT4, with scales and quantized kernels.</td><td>Reduces bytes per cached value and memory bandwidth; introduces approximation/quality trade-offs.</td></tr>
+          <tr><td>KV offloading</td><td>Moves less-active KV blocks from GPU HBM to CPU RAM or another memory tier.</td><td>Frees scarce GPU memory while retaining state; retrieval incurs transfer latency/bandwidth cost.</td></tr>
+          <tr><td>KV eviction</td><td>Discards selected tokens/blocks (e.g. sliding window, heavy hitters, attention sinks).</td><td>Bounds cache growth; discarded context may be lost and can require recomputation if needed.</td></tr>
+          <tr><td>Prefix caching</td><td>Shares/reuses KV for identical compatible prefixes across requests.</td><td>Reduces repeated prefill and TTFT; does not shrink the cache required for each unique active suffix.</td></tr>
+          <tr><td>Continuous batching + admission control</td><td>Schedules active sequences dynamically and limits admission based on available KV capacity.</td><td>Uses available cache more effectively while preventing VRAM overcommit and excessive preemption.</td></tr>
+        </tbody>
+      </table>
+      <div class="inf-callout"><strong>Memory formula (standard MHA/GQA-style cache):</strong> M = 2 × L × B × T × H<sub>KV</sub> × D × S. To reduce raw KV bytes, reduce KV heads (GQA/MQA), compress the representation (MLA), reduce bytes/value (quantization), or retain fewer tokens (eviction). PagedAttention improves allocation efficiency; prefix caching avoids recomputing shared prefixes; offloading changes memory tier.</div>
+    </section>
+
+    <section class="inf-section" id="fit-together">
+      <div class="inf-section-head"><div><div class="eyebrow">10 / SYSTEM VIEW</div><h2>How all these techniques fit together</h2><p>Start with the bottleneck, then select complementary techniques at the right layer.</p></div><span class="tag covered">SYNTHESIS</span></div>
+      <div class="inf-card"><div class="codeflow">                    INFERENCE ENGINE
+ Requests → scheduler / batching → prefill + decode → GPU kernels → tokens
+                 │                       │                 │
+                 │                       │                 └─ FlashAttention
+                 │                       │                    fusion / CUDA Graphs
+                 │                       │                    optimized kernels
+                 │                       │                    coalesced memory access
+                 │                       │
+                 │                       └─ KV-cache manager
+                 │                            ├─ PagedAttention (allocation)
+                 │                            ├─ GQA / MQA / MLA (representation)
+                 │                            ├─ KV quantization (precision)
+                 │                            ├─ offloading (memory tier)
+                 │                            ├─ eviction (retention)
+                 │                            └─ prefix caching (reuse)
+                 │
+                 └─ continuous batching / chunked prefill
+                    admission control / prefix-aware routing
+                    autoscaling / prefill-decode disaggregation</div></div>
+      <table class="inf-table">
+        <thead><tr><th>BOTTLENECK</th><th>FIRST TECHNIQUES TO CONSIDER</th></tr></thead>
+        <tbody>
+          <tr><td>VRAM capacity / fragmentation</td><td>PagedAttention, GQA/MQA, MLA, KV quantization, offloading, admission control.</td></tr>
+          <tr><td>Repeated prompt computation / TTFT</td><td>Prefix caching, prefix-aware routing, chunked prefill and scheduling.</td></tr>
+          <tr><td>Attention HBM traffic</td><td>FlashAttention, efficient layouts and memory coalescing; consider KV quantization for cache traffic.</td></tr>
+          <tr><td>CPU launch overhead</td><td>CUDA Graphs; kernel fusion can also reduce launch count.</td></tr>
+          <tr><td>Kernel compute efficiency</td><td>Optimized kernels, tiling, Tensor Cores, suitable precision and GPU parallelism.</td></tr>
+          <tr><td>GPU idle / low throughput</td><td>Continuous batching, dynamic batching, chunked prefill, scheduling and autoscaling.</td></tr>
+          <tr><td>Prefill/decode interference</td><td>Chunked prefill or disaggregated prefill/decode, depending on scale and transfer cost.</td></tr>
+          <tr><td>Multi-GPU capacity / throughput</td><td>Tensor/pipeline/data/expert parallelism, with communication overhead measured.</td></tr>
+        </tbody>
+      </table>
+      <div class="interview-answer"><h3>Interview framing</h3><p>“I would first profile the serving path and identify whether the constraint is VRAM capacity, memory bandwidth, compute, kernel-launch overhead, queueing or scheduling. Then I would apply the matching optimization. For example, PagedAttention improves KV allocation, GQA reduces the number of cached KV heads, quantization reduces bytes per value, and prefix caching avoids repeated prefill. Separately, continuous batching improves work scheduling, FlashAttention reduces attention IO, kernel fusion and CUDA Graphs reduce execution overhead, and optimized kernels improve hardware efficiency. These techniques are complementary, but each has memory, latency, quality or complexity trade-offs.”</p></div>
+    </section>
     <section class="inf-section">
-      <div class="inf-section-head"><div><div class="eyebrow">08 / LAST-MINUTE CHECK</div><h2>Interview recall checklist</h2><p>Tick these only when you can explain them out loud without reading.</p></div><span class="tag partial">SELF-CHECK</span></div>
+      <div class="inf-section-head"><div><div class="eyebrow">11 / LAST-MINUTE CHECK</div><h2>Interview recall checklist</h2><p>Tick these only when you can explain them out loud without reading.</p></div><span class="tag partial">SELF-CHECK</span></div>
       <div class="checklist">
+        <label class="checkitem"><input type="checkbox"> Explain FlashAttention and why it reduces HBM IO.</label>
+        <label class="checkitem"><input type="checkbox"> Distinguish kernel fusion from CUDA Graphs.</label>
+        <label class="checkitem"><input type="checkbox"> Explain compute-bound vs memory-bound workloads.</label>
+        <label class="checkitem"><input type="checkbox"> Explain continuous batching, chunked prefill and PagedAttention.</label>
+        <label class="checkitem"><input type="checkbox"> Explain the inference-engine utilization knobs and metrics.</label>
         <label class="checkitem"><input type="checkbox"> Trace model artifacts → loaded runtime → request.</label>
         <label class="checkitem"><input type="checkbox"> Explain engine memory: weights, KV, activations, workspace.</label>
         <label class="checkitem"><input type="checkbox"> Explain scheduler, batching and continuous batching.</label>
